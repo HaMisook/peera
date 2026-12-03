@@ -86,6 +86,9 @@ a.home:hover{text-decoration:underline}
   .stage{order:-1}
   h1{font-size:1.4rem}
 }
+.stage .slider{padding:2px 6px}
+.stage .slider label{font-weight:700;flex:none;color:var(--ink);font-size:.95rem}
+.stage .slider button.play{flex:none;min-height:40px;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -107,10 +110,6 @@ a.home:hover{text-decoration:underline}
         <div class="choices count" role="group" aria-labelledby="lb-count" id="counts"></div>
       </div>
       <div class="group">
-        <label class="label" for="fold">접기</label>
-        <div class="slider"><span>펼침</span><input type="range" id="fold" min="0" max="100" value="0" step="1"><span>접음</span></div>
-      </div>
-      <div class="group">
         <label class="check" for="showsum"><input type="checkbox" id="showsum"> 모인 각의 크기의 합 확인하기</label>
         <div class="sum" id="sum" aria-live="polite"></div>
       </div>
@@ -118,6 +117,7 @@ a.home:hover{text-decoration:underline}
 
     <section class="stage" aria-label="접는 판">
       <canvas id="cv" width="800" height="600" aria-label="한 꼭짓점에 모인 정다각형 조각"></canvas>
+      <div class="slider"><label for="fold">접기</label><span>펼침</span><input type="range" id="fold" min="0" max="100" value="0" step="1"><span>접음</span></div>
       <div class="status">
         <span class="pill fold" id="pill">펼친 상태</span>
         <span class="hint">화면을 끌면 돌려 볼 수 있습니다.</span>
@@ -145,10 +145,32 @@ a.home:hover{text-decoration:underline}
   </section>
 
   <footer>
-    정다면체가 전개도에서 접히는 모습은 <a href="https://www.geogebra.org/m/ataepftv" target="_blank" rel="noopener">정다면체의 전개도 접고 펼치기(GeoGebra)</a>에서 볼 수 있습니다.
+    정다면체가 전개도로 펼쳐지는 모습은 <a href="net.html">정다면체 전개도 펼치기</a>에서 볼 수 있습니다.
   </footer>
 </div>
 
+<style>
+.peera-guide{max-width:1080px; margin:0 auto; padding:10px 20px 34px; color:#8b8499; font-size:14.5px; line-height:1.6; font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;}
+.peera-guide .gt{font-weight:700; margin:12px 0 4px;}
+.peera-guide ol{margin:0; padding-left:1.4em;}
+.peera-guide li{margin:2px 0;}
+@media print{ .peera-guide{display:none;} }
+</style>
+<section class="peera-guide" aria-label="활용 방법">
+  <div class="gt">활용 방법 1. 사용하는 순서</div>
+  <ol>
+    <li>면의 모양과 한 꼭짓점에 모을 개수를 고릅니다.</li>
+    <li>'접기' 막대를 움직여 조각을 접어 올립니다. 화면을 끌면 돌려 볼 수 있습니다.</li>
+    <li>접힘, 평평, 겹침 결과가 '해 본 조합' 표에 기록되고, 꼭짓점이 만들어지면 '찾은 정다면체'에 모입니다.</li>
+  </ol>
+  <div class="gt">활용 방법 2. 이런 탐구를 해 볼 수 있습니다</div>
+  <ol>
+    <li>표의 열여섯 칸을 모두 채워 보고, 접히는 조합이 몇 가지인지 세어 봅니다.</li>
+    <li>'모인 각의 크기의 합 확인하기'에 표시하고, 접히는 경우와 접히지 않는 경우의 합을 360°와 비교해 봅니다.</li>
+    <li>정육각형은 왜 한 번도 접히지 않는지 친구와 이야기해 보면 좋겠습니다.</li>
+    <li>정다면체가 다섯 가지뿐인 까닭을 표를 보며 설명해 봅니다.</li>
+  </ol>
+</section>
 <script>
 (function(){
   var SHAPES=[{k:3,name:"정삼각형"},{k:4,name:"정사각형"},{k:5,name:"정오각형"},{k:6,name:"정육각형"}];
