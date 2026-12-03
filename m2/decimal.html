@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>순환소수 탐구</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* 배치: 왼쪽에 조작판, 오른쪽에 소수 표현과 나눗셈 과정. 좁은 화면에서는 위아래로 놓인다. */
+:root{
+  --ink:#4a4458; --muted:#8b8499; --bg:#fdf8f4; --panel:#ffffff; --line:#f0e8ee;
+  --pink:#ffd6e8; --pink-deep:#d9608f; --pink-bg:#fff3f8;
+  --sky:#d6ebff; --sky-deep:#3f7fc4; --sky-bg:#eff6ff;
+  --mint:#d3f2e4; --mint-deep:#2f8f66;
+  --display:"Jua","Pretendard",sans-serif;
+  --body:"Pretendard","Pretendard Variable",-apple-system,system-ui,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg); color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.5}
+.wrap{max-width:1080px; margin:0 auto; padding:18px 16px 32px; display:flex; flex-direction:column; gap:14px}
+.home{color:var(--muted); text-decoration:none; font-size:.92rem; align-self:flex-start}
+.home:hover{color:var(--pink-deep)}
+h1{font-family:var(--display); font-weight:400; font-size:1.7rem; margin:0}
+.main{display:grid; grid-template-columns:290px 1fr; gap:14px; align-items:start}
+.panel,.card{background:var(--panel); border:1px solid var(--pink); border-radius:16px; padding:16px}
+.panel{display:flex; flex-direction:column; gap:18px}
+.label{font-weight:700; font-size:.95rem; margin-bottom:8px}
+.frac{display:flex; align-items:center; justify-content:center; gap:14px}
+.stack{display:flex; flex-direction:column; align-items:stretch; gap:6px}
+.stack hr{border:none; border-top:3px solid var(--ink); margin:0; border-radius:2px}
+.step{display:flex; align-items:center; gap:6px}
+.step button{
+  width:44px; height:44px; border-radius:12px; border:1.5px solid var(--pink); background:var(--pink-bg);
+  font:inherit; font-size:1.3rem; font-weight:700; color:var(--pink-deep); cursor:pointer;
+}
+.step button:hover{background:var(--pink)}
+.step input{
+  width:84px; height:44px; text-align:center; font:inherit; font-size:1.35rem; font-weight:700; color:var(--ink);
+  border:1.5px solid var(--line); border-radius:12px; background:#fff; font-variant-numeric:tabular-nums;
+}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sky-deep); outline-offset:2px}
+.presets{display:grid; grid-template-columns:repeat(4,1fr); gap:6px}
+.presets button{
+  font:inherit; font-weight:600; color:var(--ink); background:#fff; border:1.5px solid var(--line);
+  border-radius:10px; min-height:40px; cursor:pointer; font-variant-numeric:tabular-nums;
+}
+.presets button:hover{background:var(--pink-bg); border-color:var(--pink)}
+.check{display:flex; align-items:center; gap:8px; min-height:32px}
+.check input{width:20px; height:20px; accent-color:var(--pink-deep)}
+.side{display:flex; flex-direction:column; gap:14px; min-width:0}
+.eq{display:flex; align-items:flex-start; gap:10px; font-size:1.25rem; font-weight:700}
+.eq .is{line-height:2.3}
+.eq .f{display:inline-flex; flex-direction:column; align-items:center; line-height:1.15; font-variant-numeric:tabular-nums}
+.eq .f i{font-style:normal; border-top:2.5px solid var(--ink); padding:0 4px}
+.digits{flex:1; min-width:0; font-family:var(--mono); font-size:1.5rem; line-height:1.6; padding-top:.28em; letter-spacing:.06em; word-break:break-all; font-weight:700}
+.digits .rep{background:var(--sky); color:#1f4f86; border-radius:4px}
+.digits .rep.alt{background:var(--pink); color:#8e2b57}
+.digits .more{color:var(--muted); font-weight:400}
+.row{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:8px}
+.row:empty{display:none}
+.pill{display:inline-flex; align-items:center; border-radius:999px; padding:4px 14px; font-weight:700; border:1.5px solid currentColor}
+.pill.fin{color:var(--mint-deep)} .pill.rec{color:var(--sky-deep)}
+.dot{font-family:var(--mono); font-size:1.25rem; font-weight:700}
+.dot b{position:relative; display:inline-block; font-weight:700}
+.dot b::before{content:""; position:absolute; left:50%; top:-.12em; width:.22em; height:.22em; margin-left:-.11em; border-radius:50%; background:var(--sky-deep)}
+.note{color:var(--muted); font-size:.95rem}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line); padding:7px 8px; text-align:center; white-space:nowrap}
+th{background:var(--pink-bg); font-weight:700}
+#div td.r{font-weight:700}
+#div tr.hit td.r{background:var(--sky); color:#1f4f86}
+#div tr.zero td.r{background:var(--mint); color:#1c6a49}
+#log td.none{color:var(--line)}
+.guide{color:var(--muted); font-size:.92rem; padding:6px 4px 0}
+.guide .label{color:var(--muted)}
+.guide ol{margin:0 0 8px; padding-left:1.3em}
+.guide li{margin:3px 0}
+.guide p{margin:0}
+.link{font:inherit; color:var(--muted); background:none; border:none; padding:6px 0; cursor:pointer; text-decoration:underline; align-self:flex-start}
+@media (max-width:760px){
+  .main{grid-template-columns:1fr}
+  .digits{font-size:1.25rem}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="../index.html#m2">← 피어라 매직!</a>
+  <h1>순환소수 탐구</h1>
+
+  <div class="main">
+    <section class="panel" aria-label="조작판">
+      <div>
+        <div class="label">분자와 분모 넣기</div>
+        <div class="frac">
+          <div class="stack">
+            <div class="step"><button type="button" data-t="n" data-d="-1" aria-label="분자 1 줄이기">−</button><input id="n" inputmode="numeric" aria-label="분자" value="1"><button type="button" data-t="n" data-d="1" aria-label="분자 1 늘리기">+</button></div>
+            <hr>
+            <div class="step"><button type="button" data-t="d" data-d="-1" aria-label="분모 1 줄이기">−</button><input id="d" inputmode="numeric" aria-label="분모" value="7"><button type="button" data-t="d" data-d="1" aria-label="분모 1 늘리기">+</button></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="label">예시 분수</div>
+        <div class="presets" id="presets"></div>
+      </div>
+      <div>
+        <label class="check" for="showrep"><input type="checkbox" id="showrep"> 순환마디 표시하기</label>
+        <label class="check" for="showfac"><input type="checkbox" id="showfac"> 분모의 소인수 보기</label>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="card" aria-label="소수 표현">
+        <div class="eq"><span class="f"><span id="fn">1</span><i id="fd">7</i></span><span class="is">=</span><div class="digits" id="digits" aria-live="polite"></div></div>
+        <div class="row" id="result"></div>
+        <div class="row note" id="factor"></div>
+      </section>
+
+      <section class="card" aria-label="분자를 분모로 나누는 과정">
+        <div class="label" id="divtitle">1 ÷ 7의 나눗셈 과정</div>
+        <div class="tablebox"><table id="div"></table></div>
+        <div class="note" id="divnote" style="margin-top:8px"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" aria-label="나눗셈으로 소수로 바꿔 본 분수">
+    <div class="label">나눗셈으로 소수로 바꿔 본 분수</div>
+    <div class="tablebox"><table id="log"></table></div>
+    <button class="link" id="reset" type="button">표 비우기</button>
+  </section>
+
+  <section class="guide" aria-label="활용 방법">
+    <div class="label">활용 방법</div>
+    <ol>
+      <li>분모를 7로 두고 분자를 1부터 6까지 바꿔 봅니다. 소수점 아래 숫자가 어떤 순서로 나오는지 비교해 볼 수 있습니다.</li>
+      <li>'순환마디 표시하기'에 표시하기 전에 되풀이되는 부분을 먼저 찾아봅니다. 찾은 다음에 표시해서 확인합니다.</li>
+      <li>나눗셈 과정 표에서 같은 나머지가 다시 나오는 곳을 찾아봅니다. 나머지가 같으면 그 뒤의 몫도 같아지는 까닭을 친구와 이야기해 보면 좋겠습니다.</li>
+      <li>분모를 2, 4, 5, 8, 10, 20처럼 바꿔 가며 유한소수가 되는 분수를 모아 봅니다. '나눗셈으로 소수로 바꿔 본 분수' 표에서 분모의 소인수분해를 비교하면 유한소수가 되는 분모의 공통점을 찾을 수 있습니다.</li>
+      <li>3/6, 6/15처럼 약분이 되는 분수도 넣어 봅니다. 기약분수로 고친 뒤의 분모를 보아야 한다는 것을 확인할 수 있습니다.</li>
+    </ol>
+    <p>분모는 2부터 200까지 넣을 수 있고, 소수점 아래 48자리까지 보여 줍니다. 표에는 최근에 바꿔 본 분수 12개가 남습니다.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var MAXD=200, MAXN=999, SHOW=48;
+  var $=function(id){return document.getElementById(id);};
+  var nIn=$("n"), dIn=$("d"), showRep=$("showrep"), showFac=$("showfac");
+  var log=[];
+
+  function gcd(a,b){while(b){var t=a%b;a=b;b=t;}return a;}
+  function factor(m){
+    var out=[],p=2;
+    while(m>1){var k=0;while(m%p===0){m/=p;k++;}if(k)out.push([p,k]);p++;if(p*p>m&&m>1){out.push([m,1]);break;}}
+    return out;
+  }
+  // n÷d 를 세로셈처럼 한 자리씩 계산한다. pre: 순환하지 않는 자리, rep: 순환마디
+  function expand(n,d){
+    var ip=Math.floor(n/d), r=n%d, seen={}, digits=[], steps=[], start=-1;
+    while(r!==0 && !(r in seen)){
+      seen[r]=digits.length;
+      var q=Math.floor(r*10/d), nr=(r*10)%d;
+      steps.push({from:r*10,q:q,r:nr});
+      digits.push(q); r=nr;
+    }
+    if(r!==0) start=seen[r];
+    return {ip:ip, pre:start<0?digits:digits.slice(0,start), rep:start<0?[]:digits.slice(start), steps:steps, again:r};
+  }
+  function clamp(v,lo,hi){v=parseInt(v,10);if(isNaN(v))v=lo;return Math.max(lo,Math.min(hi,v));}
+  function facText(fs){
+    if(!fs.length) return "1";
+    return fs.map(function(f){return f[1]>1? f[0]+"<sup>"+f[1]+"</sup>" : ""+f[0];}).join(" × ");
+  }
+  function dotText(e){
+    var s=e.ip+"."+e.pre.join("");
+    e.rep.forEach(function(x,i){s+=(i===0||i===e.rep.length-1)?"<b>"+x+"</b>":x;});
+    return s;
+  }
+  function plain(e,len){
+    var s=e.ip+".", k=0, i=0;
+    for(;i<e.pre.length&&k<len;i++,k++) s+=e.pre[i];
+    if(e.rep.length){ while(k<len){s+=e.rep[(k-e.pre.length)%e.rep.length];k++;} s+="…"; }
+    return s;
+  }
+
+  function render(push){
+    var n=clamp(nIn.value,1,MAXN), d=clamp(dIn.value,2,MAXD);
+    nIn.value=n; dIn.value=d;
+    $("fn").textContent=n; $("fd").textContent=d;
+    $("divtitle").textContent=n+" ÷ "+d+"의 나눗셈 과정";
+    var e=expand(n,d), g=gcd(n,d), rn=n/g, rd=d/g, fs=factor(rd), rec=e.rep.length>0;
+
+    // 소수 표현
+    var h=e.ip+".", k=0;
+    if(!e.pre.length && !rec) h=""+e.ip;
+    e.pre.forEach(function(x){h+=x;k++;});
+    if(rec){
+      var block=0;
+      while(k<SHOW){
+        var open=showRep.checked? '<span class="rep'+(block%2?' alt':'')+'">' : "<span>";
+        var seg="";
+        for(var i=0;i<e.rep.length&&k<SHOW;i++,k++) seg+=e.rep[i];
+        h+=open+seg+"</span>"; block++;
+      }
+      h+='<span class="more">…</span>';
+    }
+    $("digits").innerHTML=h;
+
+    // 구분, 순환마디
+    var res="";
+    if(showRep.checked){
+      if(rec) res='<span class="pill rec">순환소수</span><span>순환마디 <b>'+e.rep.join("")+'</b></span><span class="dot">'+dotText(e)+'</span>';
+      else res='<span class="pill fin">'+(rd===1?"정수":"유한소수")+'</span>';
+    }
+    $("result").innerHTML=res;
+
+    // 분모의 소인수
+    var ft="";
+    if(showFac.checked){
+      ft=(g>1? "기약분수로 나타내면 "+rn+"/"+rd+"이고, " : "")+"분모 "+rd+"의 소인수분해는 "+(rd===1?"1":facText(fs))+"입니다.";
+    }
+    $("factor").innerHTML=ft? "<span>"+ft+"</span>" : "";
+
+    // 나눗셈 과정
+    var rows="<tr><th>단계</th><th>나누어지는 수</th><th>몫</th><th>나머지</th></tr>";
+    var first={}; first[n%d]=0;
+    e.steps.forEach(function(s,i){
+      var cls="";
+      if(s.r===0) cls="zero";
+      else if(rec && s.r===e.again) cls="hit";
+      rows+='<tr class="'+cls+'"><td>'+(i+1)+'</td><td>'+s.from+'</td><td>'+s.q+'</td><td class="r">'+s.r+'</td></tr>';
+    });
+    if(!e.steps.length) rows+='<tr><td colspan="4">나누어떨어집니다.</td></tr>';
+    $("div").innerHTML=rows;
+    var note;
+    if(rec) note="색칠한 칸에서 나머지 "+e.again+([2,4,5,9].indexOf(e.again%10)>=0?"가":"이")+" 다시 나왔습니다. 여기서부터 같은 몫이 되풀이됩니다.";
+    else note="나머지가 0이 되어 나눗셈이 끝났습니다.";
+    $("divnote").textContent=showRep.checked? note : "";
+    if(!showRep.checked){
+      Array.prototype.forEach.call(document.querySelectorAll("#div tr.hit"),function(tr){tr.className="";});
+    }
+
+    if(push){
+      var key=n+"/"+d;
+      log=log.filter(function(x){return x.key!==key;});
+      log.unshift({key:key,n:n,d:d,rn:rn,rd:rd,fs:facText(fs),txt:plain(e,14),rec:rec,len:e.rep.length,int:rd===1});
+      if(log.length>12) log.pop();
+      try{sessionStorage.setItem("peera-decimal-log",JSON.stringify(log));}catch(err){}
+    }
+    renderLog();
+  }
+
+  function renderLog(){
+    var h="<tr><th>분수</th><th>기약분수</th><th>분모의 소인수분해</th><th>소수 표현</th><th>소수의 종류</th><th>순환마디의 숫자 개수</th></tr>";
+    if(!log.length) h+='<tr><td class="none" colspan="6">소수로 바꿔 본 분수가 여기에 차례로 쌓입니다.</td></tr>';
+    log.forEach(function(x){
+      h+="<tr><td>"+x.n+"/"+x.d+"</td><td>"+x.rn+"/"+x.rd+"</td><td>"+x.fs+"</td><td>"+x.txt+"</td><td>"+(x.int?"정수":x.rec?"순환소수":"유한소수")+"</td><td>"+(x.rec?x.len:"")+"</td></tr>";
+    });
+    $("log").innerHTML=h;
+  }
+
+  var presets=[[1,3],[1,6],[1,7],[3,8],[2,11],[5,12],[7,20],[4,37]];
+  $("presets").innerHTML=presets.map(function(p){return '<button type="button" data-n="'+p[0]+'" data-d="'+p[1]+'">'+p[0]+"/"+p[1]+"</button>";}).join("");
+  $("presets").addEventListener("click",function(ev){
+    var b=ev.target.closest("button"); if(!b) return;
+    nIn.value=b.dataset.n; dIn.value=b.dataset.d; render(true);
+  });
+  document.querySelector(".frac").addEventListener("click",function(ev){
+    var b=ev.target.closest("button"); if(!b) return;
+    var inp=b.dataset.t==="n"? nIn : dIn;
+    inp.value=(parseInt(inp.value,10)||0)+parseInt(b.dataset.d,10);
+    render(true);
+  });
+  [nIn,dIn].forEach(function(inp){
+    inp.addEventListener("change",function(){render(true);});
+    inp.addEventListener("keydown",function(ev){if(ev.key==="Enter"){inp.blur();}});
+  });
+  showRep.addEventListener("change",function(){render(false);});
+  showFac.addEventListener("change",function(){render(false);});
+  $("reset").addEventListener("click",function(){log=[];try{sessionStorage.removeItem("peera-decimal-log");}catch(err){} renderLog();});
+
+  try{var saved=JSON.parse(sessionStorage.getItem("peera-decimal-log")||"[]"); if(Array.isArray(saved)) log=saved;}catch(err){}
+  render(true);
+  window.__peeraDecimal={expand:expand,factor:factor};
+})();
+</script>
+<script src="../timer.js" defer></script>
+</body>
+</html>

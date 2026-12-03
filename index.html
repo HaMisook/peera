@@ -61,6 +61,17 @@
   .u4{--c:var(--peach);    --d:var(--peach-deep);    --bgc:#fff5ee;}
   .u5{--c:var(--sky);      --d:var(--sky-deep);      --bgc:#eff6ff;}
   .u6{--c:var(--lavender); --d:var(--lavender-deep); --bgc:#f5f0ff;}
+
+  /* 학년 탭 */
+  .tabs{display:flex; gap:4px; padding:0 6px; margin-bottom:-1px; position:relative; z-index:1;}
+  .tabs button{
+    font-family:"Jua","Pretendard",sans-serif; font-size:18px; color:var(--muted); cursor:pointer;
+    padding:8px 20px 9px; border:1px solid var(--line); border-bottom:none; border-radius:14px 14px 0 0; background:#f7f0f4;
+  }
+  .tabs button[aria-selected="true"]{background:#fff; color:var(--ink); border-color:var(--lavender); padding-bottom:10px;}
+  .tabs button:focus-visible{outline:3px solid var(--lavender-deep); outline-offset:-3px;}
+  .panelbox{background:#fff; border:1px solid var(--lavender); border-radius:18px; padding:12px 10px 2px;}
+  .panelbox section[hidden]{display:none;}
 </style>
 </head>
 <body>
@@ -71,42 +82,86 @@
     <h1>피어라 <span>매직!</span></h1>
   </div>
 
-  <!-- 새 단원을 넣을 때: 아래 <details> 한 덩어리를 복사해 u1~u6 색과 제목, 목록만 바꾸면 됩니다.
+  <!-- 새 단원을 넣을 때: 해당 학년 section 안에 <details> 한 덩어리를 복사해 u1~u6 색과 제목, 목록만 바꾸면 됩니다.
        처음부터 펼쳐 두려면 <details class="u5" open&gt; 처럼 open 을 붙입니다. -->
 
-  <h2>중1</h2>
+  <div class="tabs" role="tablist" aria-label="학년">
+    <button type="button" role="tab" id="tab-m1" aria-controls="m1" aria-selected="true">중1</button>
+    <button type="button" role="tab" id="tab-m2" aria-controls="m2" aria-selected="false">중2</button>
+    <button type="button" role="tab" id="tab-m3" aria-controls="m3" aria-selected="false">중3</button>
+  </div>
 
-  <details class="u4">
-    <summary>4. 기본 도형</summary>
-    <div class="list">
-      <a href="triangle.html">4.2.1. 삼각형의 작도</a>
-    </div>
-  </details>
+  <div class="panelbox">
 
-  <details class="u5">
-    <summary>5. 평면도형과 입체도형</summary>
-    <div class="list">
-      <a href="polyhedron.html">5.2.2. 정다면체</a>
-    </div>
-  </details>
+    <!-- 중1 -->
+    <section id="m1" role="tabpanel" aria-labelledby="tab-m1">
+      <details class="u4">
+        <summary>4. 기본 도형</summary>
+        <div class="list">
+          <a href="m1/triangle.html">4.2.1. 삼각형의 작도</a>
+        </div>
+      </details>
 
-  <details class="u6">
-    <summary>6. 통계</summary>
-    <div class="list">
-      <a href="daepyo.html">6.1.1. 대푯값</a>
-      <a href="stem-leaf.html">6.2.1. 줄기와 잎 그림</a>
-    </div>
-  </details>
+      <details class="u5">
+        <summary>5. 평면도형과 입체도형</summary>
+        <div class="list">
+          <a href="m1/polyhedron.html">5.2.2. 정다면체</a>
+        </div>
+      </details>
 
-  <details class="u3">
-    <summary>공학 도구</summary>
-    <div class="list">
-      <a href="tonggraph.html">통그래프</a>
-      <button type="button" onclick="if(window.peeraTimerOpen)peeraTimerOpen()">타이머</button>
-    </div>
-  </details>
+      <details class="u6">
+        <summary>6. 통계</summary>
+        <div class="list">
+          <a href="m1/daepyo.html">6.1.1. 대푯값</a>
+          <a href="m1/stem-leaf.html">6.2.1. 줄기와 잎 그림</a>
+        </div>
+      </details>
+    </section>
+
+    <!-- 중2 -->
+    <section id="m2" role="tabpanel" aria-labelledby="tab-m2" hidden>
+      <details class="u1">
+        <summary>1. 유리수와 순환소수</summary>
+        <div class="list">
+          <a href="m2/decimal.html">1.1.1. 순환소수</a>
+        </div>
+      </details>
+    </section>
+
+    <!-- 중3: 단원을 넣을 때 아래 section 안에 <details> 덩어리를 넣습니다. -->
+    <section id="m3" role="tabpanel" aria-labelledby="tab-m3" hidden>
+    </section>
+
+    <!-- 공학 도구: 모든 학년 탭에서 함께 보입니다. -->
+    <details class="u3">
+      <summary>공학 도구</summary>
+      <div class="list">
+        <a href="tonggraph.html">통그래프</a>
+        <button type="button" onclick="if(window.peeraTimerOpen)peeraTimerOpen()">타이머</button>
+      </div>
+    </details>
+
+  </div>
 
 </main>
+<script>
+(function(){
+  var tabs=[].slice.call(document.querySelectorAll('.tabs [role=tab]'));
+  function show(id){
+    if(!document.getElementById(id)) id='m1';
+    tabs.forEach(function(t){
+      var on=t.getAttribute('aria-controls')===id;
+      t.setAttribute('aria-selected',on?'true':'false');
+      document.getElementById(t.getAttribute('aria-controls')).hidden=!on;
+    });
+    try{sessionStorage.setItem('peera-grade',id);}catch(e){}
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){var id=t.getAttribute('aria-controls'); history.replaceState(null,'','#'+id); show(id);});});
+  var start=location.hash.slice(1);
+  if(!start){try{start=sessionStorage.getItem('peera-grade');}catch(e){}}
+  show(start||'m1');
+})();
+</script>
 <script src="timer.js" defer data-launch="off"></script>
 </body>
 </html>
