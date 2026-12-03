@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정다면체 전개도 펼치기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 배치: 왼쪽에 조작판, 오른쪽에 접는 판. 좁은 화면에서는 접는 판이 위, 조작판이 아래. */
+:root{
+  --paper:#f4f6f8; --panel:#ffffff; --ink:#18253a; --muted:#5d6b80; --line:#d5dbe3;
+  --face:#3f8f9b; --glue:#e2603f; --ok:#2f7d4f; --flat:#8a6a12; --over:#c23b3b;
+  --display:"Gowun Dodum","Noto Sans KR",sans-serif;
+  --body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#111821; --panel:#1a232f; --ink:#e8edf3; --muted:#9aa7b8; --line:#31404f;
+    --face:#58b3bf; --glue:#ff8a66; --ok:#6fcf97; --flat:#e2c15a; --over:#ff7b7b;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111821; --panel:#1a232f; --ink:#e8edf3; --muted:#9aa7b8; --line:#31404f;
+  --face:#58b3bf; --glue:#ff8a66; --ok:#6fcf97; --flat:#e2c15a; --over:#ff7b7b;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 28px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font-family:var(--display);font-size:1.7rem;margin:0;font-weight:400;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+.main{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:18px}
+.group{display:flex;flex-direction:column;gap:8px}
+.label{font-weight:700;font-size:.95rem}
+.choices{display:grid;gap:8px}
+.choices.shape{grid-template-columns:1fr 1fr}
+.choices.count{grid-template-columns:repeat(4,1fr)}
+button.pick{font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:10px 6px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+button.pick svg{width:22px;height:22px;flex:none}
+button.pick svg polygon{fill:none;stroke:currentColor;stroke-width:1.6}
+button.pick[aria-pressed="true"]{border-color:var(--face);background:var(--face);color:#fff;font-weight:700}
+button.pick:focus-visible,input:focus-visible,a:focus-visible,button.link:focus-visible{outline:3px solid var(--glue);outline-offset:2px}
+.slider{display:flex;align-items:center;gap:10px}
+.slider span{color:var(--muted);font-size:.9rem;flex:none}
+input[type=range]{flex:1;accent-color:var(--face);height:32px}
+input[type=range]:disabled{opacity:.4}
+.check{display:flex;align-items:center;gap:8px}
+.check input{width:20px;height:20px;accent-color:var(--face)}
+.sum{font-variant-numeric:tabular-nums;font-size:1.1rem;font-weight:700;min-height:1.6em}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+canvas{width:100%;height:auto;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;border-radius:6px}
+canvas:active{cursor:grabbing}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-weight:700;border:1.5px solid currentColor}
+.pill.fold{color:var(--muted)} .pill.ok{color:var(--ok)} .pill.flat{color:var(--flat)} .pill.over{color:var(--over)}
+.hint{color:var(--muted);font-size:.9rem}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.tablebox{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:420px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:8px;text-align:center}
+th{font-weight:700;background:var(--paper)}
+td.none{color:var(--line)}
+td .m{font-weight:700}
+td .m.ok{color:var(--ok)} td .m.flat{color:var(--flat)} td .m.over{color:var(--over)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:.9rem}
+.legend b.ok{color:var(--ok)} .legend b.flat{color:var(--flat)} .legend b.over{color:var(--over)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px;background:var(--paper)}
+.card canvas{aspect-ratio:1/1;border-radius:6px;background:var(--panel)}
+.card .nm{font-family:var(--display);font-size:1.15rem}
+.card .ds{color:var(--muted);font-size:.88rem}
+.empty{color:var(--muted);margin:0}
+.count{font-weight:400;color:var(--muted);margin-left:6px}
+button.link{font:inherit;background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;padding:4px 0;align-self:flex-start}
+footer{color:var(--muted);font-size:.9rem}
+footer a{color:var(--face)}
+a.home{color:var(--muted);text-decoration:none;font-size:.9rem;align-self:flex-start}
+a.home:hover{text-decoration:underline}
+@media (max-width:760px){
+  .main{grid-template-columns:1fr}
+  .stage{order:-1}
+  h1{font-size:1.4rem}
+}
+.choices.solid{grid-template-columns:1fr 1fr}
+.choices.solid button:first-child{grid-column:1 / -1}
+button.play{font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:44px}
+table.info{min-width:0}
+table.info th{text-align:left;font-weight:500;width:62%}
+table.info td{font-weight:700}
+.stage .slider{padding:2px 6px;flex-wrap:wrap}
+.stage .slider input{min-width:120px}
+.stage .slider label{font-weight:700;flex:none;color:var(--ink);font-size:.95rem}
+.stage .slider button.play{flex:none;min-height:40px;padding:6px 12px}
+.solidrow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.solidrow button{font:inherit;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px 4px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.solidrow button canvas{width:100%;max-width:170px;aspect-ratio:1/1;cursor:pointer;pointer-events:none}
+.solidrow button span{font-size:.95rem;white-space:nowrap}
+.solidrow button[aria-pressed="true"]{border-color:var(--face);box-shadow:inset 0 0 0 1.5px var(--face);font-weight:700}
+.solidrow button:focus-visible{outline:3px solid var(--glue);outline-offset:2px}
+.stage canvas{aspect-ratio:16/9;max-height:62vh}
+.stage.one{min-height:calc(min(56vh,500px) + 134px);justify-content:center;padding:16px}
+.stage.one .solidrow{padding:0 2%;gap:2%}
+.stage.one .solidrow button{border-color:transparent;background:none;border-radius:14px;padding:12px 4px}
+.stage.one .solidrow button:hover{border-color:var(--line)}
+.stage.one .view{display:flex;flex-direction:column;gap:10px;flex:1}
+.stage.one .view canvas{flex:none;height:min(56vh,500px);max-height:none;aspect-ratio:auto}
+.stage.one .slider{max-width:560px;width:100%;margin:0 auto}
+.stagehead button.link{align-self:auto}
+.solidrow[hidden],.view[hidden]{display:none !important}
+.stagehead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px}
+.stagehead .nm{font-family:var(--display);font-size:1.3rem}
+.stagehead .nm small{font-size:.95rem;margin-left:6px}
+.solidrow button small{font-size:.82rem;font-weight:700}
+.stagehead button.play{min-height:38px;padding:4px 12px}
+@media (max-width:760px){ .stage{order:0} .stage canvas{aspect-ratio:4/3} .solidrow{gap:6px} .solidrow button span{font-size:.78rem} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="../index.html#m1">← 피어라 매직!</a>
+  <header>
+    <h1>정다면체 전개도 펼치기</h1>
+    <p>정다면체를 펼쳐 전개도를 만들고, 다시 접어 봅니다.</p>
+  </header>
+
+  <section class="stage one" aria-label="정다면체 화면">
+    <div class="solidrow" role="group" aria-label="정다면체 고르기" id="solids"></div>
+    <div class="view" id="stage" hidden>
+      <div class="stagehead"><span class="nm" id="nm"></span><button class="link" id="back" type="button">다른 정다면체 고르기</button></div>
+      <canvas id="cv" width="800" height="600" tabindex="0" aria-label="정다면체와 전개도"></canvas>
+      <div class="slider"><span>접음</span><input type="range" id="open" min="0" max="100" value="0" step="1" aria-label="펼치기"><span>펼침</span></div>
+    </div>
+  </section>
+</div>
+<style>
+.peera-guide{max-width:1080px; margin:0 auto; padding:10px 20px 34px; color:#8b8499; font-size:14.5px; line-height:1.6; font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;}
+.peera-guide .gt{font-weight:700; margin:12px 0 4px;}
+.peera-guide ol{margin:0; padding-left:1.4em;}
+.peera-guide li{margin:2px 0;}
+@media print{ .peera-guide{display:none;} }
+</style>
+<section class="peera-guide" aria-label="활용 방법">
+  <div class="gt">활용 방법 1. 사용하는 순서</div>
+  <ol>
+    <li>다섯 개의 겨냥도 중에서 정다면체를 하나 고릅니다.</li>
+    <li>입체 아래의 막대를 움직여 정다면체를 펼칩니다.</li>
+    <li>화면을 끌어 여러 방향에서 살펴보고, 막대를 되돌려 다시 접어 봅니다. '다른 정다면체 고르기'를 누르면 처음 화면으로 돌아갑니다.</li>
+  </ol>
+  <div class="gt">활용 방법 2. 이런 탐구를 해 볼 수 있습니다</div>
+  <ol>
+    <li>펼치기 전에 전개도의 모양을 먼저 그려 보고, 펼친 모양과 비교해 봅니다.</li>
+    <li>전개도에서 면의 개수를 세고, 접었을 때 한 꼭짓점에 면이 몇 개씩 모이는지 확인합니다.</li>
+    <li>전개도의 변 중에서 접었을 때 서로 맞닿는 변을 찾아봅니다. 조금만 접은 상태에서 살펴보면 찾기 쉽습니다.</li>
+    <li>다섯 정다면체의 면, 꼭짓점, 모서리의 개수를 세어 표로 정리하고 규칙을 찾아볼 수 있습니다.</li>
+  </ol>
+  <p style="margin:10px 0 0">색은 플라톤이 다섯 정다면체에 짝지은 원소에서 가져왔습니다. 정사면체는 불, 정육면체는 흙, 정팔면체는 공기, 정십이면체는 우주, 정이십면체는 물입니다. 바닥에 놓인 면은 조금 진하게 칠했습니다.</p>
+</section>
+<script>
+(function(){
+"use strict";
+var PHI=(1+Math.sqrt(5))/2;
+function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function add(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]];}
+function mul(a,k){return [a[0]*k,a[1]*k,a[2]*k];}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function len(a){return Math.sqrt(dot(a,a));}
+function unit(a){var l=len(a);return [a[0]/l,a[1]/l,a[2]/l];}
+function cen(ps){var c=[0,0,0];ps.forEach(function(p){c=add(c,p);});return mul(c,1/ps.length);}
+/* 축(a를 지나고 방향 k)을 중심으로 p를 ang만큼 돌리기 */
+function rot(p,a,k,ang){
+  var v=sub(p,a),c=Math.cos(ang),s=Math.sin(ang);
+  var r=add(add(mul(v,c),mul(cross(k,v),s)),mul(k,dot(k,v)*(1-c)));
+  return add(a,r);
+}
+function signs(base){ /* 0이 아닌 좌표의 부호를 모두 바꾼 점 */
+  var out=[[]];
+  base.forEach(function(x){
+    var nx=[];
+    out.forEach(function(o){ if(x===0){nx.push(o.concat([0]));} else {nx.push(o.concat([x]));nx.push(o.concat([-x]));} });
+    out=nx;
+  });
+  return out;
+}
+function cyc(base){var r=[];signs(base).forEach(function(p){r.push(p,[p[1],p[2],p[0]],[p[2],p[0],p[1]]);});return r;}
+var RAW={
+  tetra:[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],
+  cube:signs([1,1,1]),
+  octa:cyc([1,0,0]),
+  dodeca:signs([1,1,1]).concat(cyc([0,1/PHI,PHI])),
+  icosa:cyc([0,1,PHI])
+};
+var LIST=[
+  /* 색은 플라톤이 정다면체에 짝지은 원소에서 가져옴: h 색상, s 채도, l 밝기 */
+  {id:"tetra",name:"정사면체",el:"불",h:8,s:78,l:56},
+  {id:"cube",name:"정육면체",el:"흙",h:30,s:46,l:46},
+  {id:"octa",name:"정팔면체",el:"공기",h:48,s:82,l:66},
+  {id:"dodeca",name:"정십이면체",el:"우주",h:268,s:48,l:56},
+  {id:"icosa",name:"정이십면체",el:"물",h:208,s:70,l:54}
+];
+function build(id){
+  var V=RAW[id],n=V.length,i,j,k,e=1e9;
+  for(i=0;i<n;i++)for(j=i+1;j<n;j++)e=Math.min(e,len(sub(V[i],V[j])));
+  V=V.map(function(p){return mul(p,1/e);});
+  var faces=[],seen={};
+  for(i=0;i<n;i++)for(j=i+1;j<n;j++)for(k=j+1;k<n;k++){
+    var nm=cross(sub(V[j],V[i]),sub(V[k],V[i]));
+    if(len(nm)<1e-9)continue; nm=unit(nm);
+    var pos=0,neg=0,on=[];
+    for(var m=0;m<n;m++){var d=dot(nm,sub(V[m],V[i])); if(d>1e-6)pos++; else if(d<-1e-6)neg++; else on.push(m);}
+    if(pos&&neg)continue;
+    var key=on.slice().sort(function(a,b){return a-b;}).join(",");
+    if(seen[key])continue; seen[key]=1;
+    if(pos)nm=mul(nm,-1);
+    var c=cen(on.map(function(t){return V[t];}));
+    var ux=unit(sub(V[on[0]],c)),uy=cross(nm,ux);
+    on.sort(function(a,b){
+      var pa=sub(V[a],c),pb=sub(V[b],c);
+      return Math.atan2(dot(pa,uy),dot(pa,ux))-Math.atan2(dot(pb,uy),dot(pb,ux));
+    });
+    faces.push({v:on,n:nm,c:c});
+  }
+  var F=faces.length,adj=[];
+  for(i=0;i<F;i++)adj.push([]);
+  for(i=0;i<F;i++)for(j=i+1;j<F;j++){
+    var sh=faces[i].v.filter(function(t){return faces[j].v.indexOf(t)>=0;});
+    if(sh.length===2){adj[i].push({f:j,e:sh});adj[j].push({f:i,e:sh});}
+  }
+  function isAdj(a,b){return adj[a].some(function(x){return x.f===b;});}
+  /* 전개도의 연결 방법(어느 면끼리 붙여 둘지) 정하기 */
+  var links=[],root=0;
+  function bfs(start,allow){
+    var q=[start],vis={};vis[start]=1;
+    while(q.length){var a=q.shift();adj[a].forEach(function(x){ if(!vis[x.f]&&(!allow||allow(x.f))){vis[x.f]=1;links.push([a,x.f]);q.push(x.f);} });}
+  }
+  function opposite(f){var best=0,bd=2;for(var t=0;t<F;t++){var d=dot(faces[t].n,faces[f].n);if(d<bd){bd=d;best=t;}}return best;}
+  function chain(belt){ /* 띠를 이루는 면을 이웃한 차례로 늘어놓기 */
+    var ord=[belt[0]],left=belt.slice(1);
+    while(left.length){
+      var last=ord[ord.length-1],ix=-1;
+      for(var t=0;t<left.length;t++)if(isAdj(last,left[t])){ix=t;break;}
+      ord.push(left.splice(ix,1)[0]);
+    }
+    return ord;
+  }
+  if(id==="octa"){
+    var top=0,bot=opposite(0),belt=[];
+    for(i=0;i<F;i++)if(i!==top&&i!==bot)belt.push(i);
+    var ord=chain(belt);
+    for(i=1;i<ord.length;i++)links.push([ord[i-1],ord[i]]);
+    var ti=-1,bi=-1;
+    for(i=0;i<ord.length;i++){ if(ti<0&&isAdj(ord[i],top))ti=i; }
+    for(i=ord.length-1;i>=0;i--){ if(bi<0&&isAdj(ord[i],bot))bi=i; }
+    links.push([ord[ti],top]);links.push([ord[bi],bot]);
+    root=ord[2];
+  }else if(id==="icosa"){
+    var tv=0,bv=0,by=2;
+    for(i=0;i<n;i++){var d2=dot(unit(V[i]),unit(V[0]));if(d2<by){by=d2;bv=i;}}
+    var belt2=[],caps=[];
+    for(i=0;i<F;i++){ if(faces[i].v.indexOf(tv)>=0||faces[i].v.indexOf(bv)>=0)caps.push(i); else belt2.push(i); }
+    var ord2=chain(belt2);
+    for(i=1;i<ord2.length;i++)links.push([ord2[i-1],ord2[i]]);
+    caps.forEach(function(cf){ for(var t=0;t<ord2.length;t++)if(isAdj(ord2[t],cf)){links.push([ord2[t],cf]);break;} });
+    root=ord2[4];
+  }else if(id==="dodeca"){
+    var top2=opposite(0),pet=adj[0].map(function(x){return x.f;});
+    pet.forEach(function(p){links.push([0,p]);});
+    var ring=[];
+    for(i=0;i<F;i++)if(i!==0&&i!==top2&&pet.indexOf(i)<0)ring.push(i);
+    var br=ring.filter(function(r){return isAdj(r,pet[0]);})[0];
+    links.push([pet[0],br]);links.push([br,top2]);
+    ring.forEach(function(r){ if(r!==br)links.push([top2,r]); });
+    root=0;
+  }else{
+    bfs(0);root=0;
+  }
+  /* 뿌리 면에서부터 부모-자식 관계 만들기 */
+  var nb=[];for(i=0;i<F;i++)nb.push([]);
+  links.forEach(function(l){nb[l[0]].push(l[1]);nb[l[1]].push(l[0]);});
+  var par=[],order=[root],hinge=[];
+  for(i=0;i<F;i++)par.push(-2);
+  par[root]=-1;
+  for(i=0;i<order.length;i++){
+    var a=order[i];
+    nb[a].forEach(function(b){ if(par[b]===-2){par[b]=a;order.push(b);} });
+  }
+  order.forEach(function(f){
+    if(par[f]<0)return;
+    var p=par[f],sh2=adj[f].filter(function(x){return x.f===p;})[0].e;
+    var A=V[sh2[0]],K=unit(sub(V[sh2[1]],V[sh2[0]]));
+    var th=Math.acos(Math.max(-1,Math.min(1,dot(faces[f].n,faces[p].n))));
+    var c1=rot(faces[f].c,A,K,th),c2=rot(faces[f].c,A,K,-th);
+    /* 부모 면의 중심에서 더 멀어지는 쪽이 바깥으로 펼치는 방향 */
+    var d1=len(sub(c1,faces[p].c)),d2b=len(sub(c2,faces[p].c));
+    hinge[f]={a:A,k:K,th:d1>=d2b?th:-th};
+  });
+  /* 뿌리 면이 바닥에 놓이도록 돌리는 기준 축 */
+  var dn=faces[root].n,ex=unit(sub(V[faces[root].v[0]],faces[root].c)),ez=cross(ex,mul(dn,-1));
+  var edges=0;adj.forEach(function(a){edges+=a.length;});
+  return {V:V,faces:faces,par:par,order:order,hinge:hinge,root:root,basis:[ex,mul(dn,-1),ez],origin:faces[root].c,E:edges/2};
+}
+/* u(0 접음 ~ 1 펼침)일 때 각 면의 꼭짓점 자리 */
+function pose(S,u){
+  var out=[];
+  S.order.forEach(function(f){
+    var pts=S.faces[f].v.map(function(t){return S.V[t];}),g=f;
+    while(S.par[g]>=0){
+      var h=S.hinge[g];
+      pts=pts.map(function(p){return rot(p,h.a,h.k,h.th*u);});
+      g=S.par[g];
+    }
+    out[f]=pts.map(function(p){var d=sub(p,S.origin);return [dot(d,S.basis[0]),dot(d,S.basis[1]),dot(d,S.basis[2])];});
+  });
+  return out;
+}
+var SOL={};
+LIST.forEach(function(s){SOL[s.id]=build(s.id);});
+window.__net={SOL:SOL,pose:pose};
+
+var st={id:null,u:0,yaw:-0.6,pitch:0.62},timer=null;
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var openEl=document.getElementById("open"),pill=document.createElement("span"),playEl=document.createElement("button");
+var solidsEl=document.getElementById("solids"),thumbs=[];
+LIST.forEach(function(s){
+  var b=document.createElement("button");b.type="button";b.dataset.id=s.id;
+  var c=document.createElement("canvas");c.width=200;c.height=200;
+  var t=document.createElement("span");t.textContent=s.name;
+  var e=document.createElement("small");e.textContent=s.el;e.style.color="hsl("+s.h+","+s.s+"%,"+(s.l-14)+"%)";
+  b.appendChild(c);b.appendChild(t);b.appendChild(e);
+  b.addEventListener("click",function(){stop();st.id=s.id;st.u=0;sync();});
+  solidsEl.appendChild(b);thumbs.push({cv:c,id:s.id});
+});
+/* 처음 화면에서 겨냥도를 천천히 돌리기(24초에 한 바퀴). 입체를 고르면 멈춤 */
+var spin=0,spinTimer=null,spinLast=null,still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function spinStep(t){
+  spinTimer=null;
+  if(st.id||document.hidden)return;
+  if(spinLast===null)spinLast=t;
+  if(t-spinLast>=33){spin=(spin+(t-spinLast)/24000*2*Math.PI)%(2*Math.PI);spinLast=t;drawThumbs();}
+  spinTimer=requestAnimationFrame(spinStep);
+}
+function spinStart(){ if(still||spinTimer||st.id)return; spinLast=null; spinTimer=requestAnimationFrame(spinStep); }
+document.addEventListener("visibilitychange",spinStart);
+/* 겨냥도: 보이는 모서리는 실선, 보이지 않는 모서리는 점선 */
+function drawThumbs(){
+  if(st.id)return;
+  var ink=css("--ink"),dpr=window.devicePixelRatio||1;
+  thumbs.forEach(function(th){
+    var c=th.cv,r=c.getBoundingClientRect(),W=Math.max(60,Math.round(r.width*dpr));
+    if(c.width!==W||c.height!==W){c.width=W;c.height=W;}
+    var g=c.getContext("2d");g.clearRect(0,0,W,W);
+    var S=SOL[th.id],P=pose(S,0),all=[],C=LIST.filter(function(x){return x.id===th.id;})[0];
+    P.forEach(function(ps){ps.forEach(function(p){all.push(p);});});
+    var ce=cen(all),R=0;all.forEach(function(p){R=Math.max(R,len(sub(p,ce)));});
+    var ya=-0.45+spin,pi=0.38,cy=Math.cos(ya),sy=Math.sin(ya),cp=Math.cos(pi),sp=Math.sin(pi),sc=0.44*W/R;
+    function view(p){var d=sub(p,ce),x=d[0]*cy+d[2]*sy,z=-d[0]*sy+d[2]*cy,y=d[1];return [x,y*cp-z*sp,y*sp+z*cp];}
+    var fs=P.map(function(ps){var q=ps.map(view),nm=unit(cross(sub(q[1],q[0]),sub(q[2],q[0])));return {q:q,front:cen(q)[2]>0,sh:Math.abs(nm[2])};});
+    function path(q){g.beginPath();q.forEach(function(p,i){var x=W/2+p[0]*sc,y=W/2-p[1]*sc;if(i)g.lineTo(x,y);else g.moveTo(x,y);});g.closePath();}
+    g.lineJoin="round";g.strokeStyle=ink;
+    g.setLineDash([3*dpr,3*dpr]);g.lineWidth=1*dpr;g.globalAlpha=.55;
+    fs.forEach(function(f){if(!f.front){path(f.q);g.stroke();}});
+    g.setLineDash([]);g.globalAlpha=1;g.lineWidth=1.5*dpr;
+    fs.forEach(function(f){if(f.front){path(f.q);g.fillStyle="hsla("+C.h+","+C.s+"%,"+(C.l+2+f.sh*18)+"%,.62)";g.fill();g.stroke();}});
+  });
+}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+var stageEl=document.getElementById("stage"),nmEl=document.getElementById("nm");
+document.getElementById("back").addEventListener("click",function(){stop();st.id=null;st.u=0;sync();});
+function sync(){
+  solidsEl.hidden=!!st.id;stageEl.hidden=!st.id;
+  if(!st.id){drawThumbs();spinStart();return;}
+  var L0=LIST.filter(function(x){return x.id===st.id;})[0];
+  nmEl.innerHTML=L0.name+' <small style="color:hsl('+L0.h+','+L0.s+'%,'+(L0.l-14)+'%)">'+L0.el+'</small>';
+  openEl.value=Math.round(st.u*100);
+  pill.textContent=st.u<=0?"접은 상태":(st.u>=1?"모두 펼친 상태":"펼치는 중");
+  pill.className="pill "+(st.u>=1?"ok":"fold");
+  if(!timer)playEl.textContent=st.u>=1?"천천히 접기":"천천히 펼치기";
+  draw();
+}
+function draw(){
+  if(!st.id)return;
+  var r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  var W=Math.max(200,Math.round(r.width*dpr)),H=Math.max(150,Math.round(r.height*dpr));
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  ctx.clearRect(0,0,W,H);
+  var S=SOL[st.id],P=pose(S,st.u);
+  var lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+  P.forEach(function(ps){ps.forEach(function(p){for(var t=0;t<3;t++){lo[t]=Math.min(lo[t],p[t]);hi[t]=Math.max(hi[t],p[t]);}});});
+  var c=mul(add(lo,hi),0.5),R=0;
+  P.forEach(function(ps){ps.forEach(function(p){R=Math.max(R,len(sub(p,c)));});});
+  var sc=0.46*Math.min(W,H)/R,cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+  function view(p){
+    var d=sub(p,c),x=d[0]*cy+d[2]*sy,z=-d[0]*sy+d[2]*cy,y=d[1];
+    return [x,y*cp-z*sp,y*sp+z*cp];
+  }
+  var items=P.map(function(ps,f){
+    var q=ps.map(view),z=0;q.forEach(function(p){z+=p[2];});
+    var nm=unit(cross(sub(q[1],q[0]),sub(q[2],q[0])));
+    return {q:q,z:z/q.length,sh:Math.abs(nm[2]),root:f===S.root};
+  }).filter(Boolean);
+  items.sort(function(a,b){return a.z-b.z;});
+  var ink=css("--ink"),dark=css("--paper").toLowerCase()==="#111821";
+  var C=LIST.filter(function(x){return x.id===st.id;})[0];
+  var glow=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,0.62*Math.min(W,H));
+  glow.addColorStop(0,"hsla("+C.h+","+C.s+"%,"+(dark?45:72)+"%,.30)");glow.addColorStop(1,"hsla("+C.h+","+C.s+"%,70%,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  ctx.lineJoin="round";ctx.lineWidth=1.6*dpr;
+  items.forEach(function(it){
+    ctx.beginPath();
+    it.q.forEach(function(p,i){var x=W/2+p[0]*sc,y=H/2-p[1]*sc; if(i)ctx.lineTo(x,y); else ctx.moveTo(x,y);});
+    ctx.closePath();
+    var l=C.l-(dark?16:8)+it.sh*24-(it.root?12:0);
+    ctx.fillStyle="hsla("+C.h+","+C.s+"%,"+l+"%,.9)";
+    ctx.fill();ctx.strokeStyle=ink;ctx.stroke();
+  });
+}
+function stop(){ if(timer){cancelAnimationFrame(timer);timer=null;} }
+playEl.addEventListener("click",function(){
+  if(timer){stop();sync();return;}
+  var dir=st.u>=1?-1:1,last=null;
+  playEl.textContent="멈추기";
+  function step(t){
+    if(last===null)last=t;
+    st.u=Math.max(0,Math.min(1,st.u+dir*(t-last)/6000));last=t;
+    if((dir<0&&st.u<=0)||(dir>0&&st.u>=1)){timer=null;sync();return;}
+    openEl.value=Math.round(st.u*100);pill.textContent="펼치는 중";pill.className="pill fold";draw();
+    timer=requestAnimationFrame(step);
+  }
+  timer=requestAnimationFrame(step);
+});
+openEl.addEventListener("input",function(){stop();st.u=openEl.value/100;sync();});
+var drag=null;
+cv.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",function(e){
+  if(!drag)return;
+  st.yaw+=(e.clientX-drag.x)*0.01;st.pitch=Math.max(-1.5,Math.min(1.5,st.pitch+(e.clientY-drag.y)*0.01));
+  drag={x:e.clientX,y:e.clientY};draw();
+});
+["pointerup","pointercancel"].forEach(function(n){cv.addEventListener(n,function(){drag=null;});});
+cv.addEventListener("keydown",function(e){
+  var k=e.key;
+  if(k==="ArrowLeft")st.yaw-=0.1; else if(k==="ArrowRight")st.yaw+=0.1;
+  else if(k==="ArrowUp")st.pitch=Math.min(1.5,st.pitch+0.1); else if(k==="ArrowDown")st.pitch=Math.max(-1.5,st.pitch-0.1);
+  else return;
+  e.preventDefault();draw();
+});
+window.addEventListener("resize",function(){draw();drawThumbs();});
+if(window.matchMedia)window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+new MutationObserver(function(){draw();drawThumbs();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+sync();
+})();
+</script>
+<script src="../timer.js" defer></script>
+</body>
+</html>
