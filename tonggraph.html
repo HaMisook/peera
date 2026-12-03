@@ -32,6 +32,8 @@
   .app.collapsed .side{margin-left:-224px;}
   .side-head{display:flex; align-items:center; justify-content:space-between; padding:14px 14px 10px 16px; border-bottom:1.5px solid var(--line);}
   .brand{font-family:"Jua",sans-serif; font-size:22px; color:var(--ink); text-decoration:none; display:flex; align-items:center; gap:7px;}
+  .side > .home{display:block; padding:10px 16px 0; color:var(--muted); text-decoration:none; font-size:13.5px; font-weight:600;}
+  .side > .home:hover{color:var(--accent);}
   .brand small{font-family:"Pretendard"; font-size:12px; font-weight:700; color:var(--muted);}
   .brand .dot{width:12px; height:12px; border-radius:50%; background:linear-gradient(135deg,var(--accent),var(--lavender-deep)); box-shadow:0 0 0 3px var(--accent-soft);}
   .side-x{border:none; background:transparent; font-size:16px; color:var(--muted); cursor:pointer; padding:4px 6px; border-radius:8px;}
@@ -402,6 +404,7 @@
 <div class="app" id="app">
   <!-- ===== 왼쪽 메뉴 ===== -->
   <aside class="side" id="side">
+    <a class="home" href="index.html">← 피어라 매직!</a>
     <div class="side-head"><a class="brand" href="index.html" title="피어라 매직! 홈"><span class="dot"></span>통그래프 <small>중학교용</small></a><button class="side-x" onclick="toggleSide()" title="메뉴 접기">✕</button></div>
     <nav class="menu">
       <button id="nav-data" class="on" onclick="goData()"><span class="i">✏️</span><span class="t">자료 입력</span></button>
